@@ -1,0 +1,187 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Feedback Wrapped</title>
+<style>
+:root{--ink:#0E0E10;--purple:#7B2DFF;--pink:#FF4FA3;--lime:#C6F432;--orange:#FF5A1F;--blue:#4DA3FF;--red:#E8115B;--yellow:#FFE14D;--mint:#19E68C;--white:#FFF}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050506;overflow:hidden}
+body{display:grid;place-items:center;font-family:"Helvetica Neue","PingFang SC","Hiragino Sans GB",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.stage{position:relative;height:min(100dvh,940px);aspect-ratio:9/16;max-width:100vw;overflow:hidden;container-type:size;border-radius:2.4cqw;outline:none;user-select:none}
+@media(max-width:560px){.stage{height:100dvh;width:100vw;aspect-ratio:auto;border-radius:0}}
+.bars{position:absolute;z-index:6;top:.6cqw;left:4cqw;right:4cqw;display:flex;gap:1.2cqw}
+.bars button{flex:1;border:0;background:none;padding:2.4cqw 0;cursor:pointer;color:inherit;font:inherit}.bars button:focus-visible{outline:.6cqw solid currentColor;outline-offset:-.4cqw;border-radius:1cqw}.bars i{display:block;height:.9cqw;background:rgba(0,0,0,.22);border-radius:1cqw;overflow:hidden}
+.bars b{display:block;height:100%;width:0;background:currentColor;border-radius:1cqw}
+.slide{position:absolute;inset:0;padding:12cqw 7cqw 7cqw;display:flex;flex-direction:column;opacity:0;visibility:hidden;overflow:hidden}
+.slide.on{opacity:1;visibility:visible}.slide>*:not(.deco){position:relative;z-index:1}
+.hit{position:absolute;inset:0;z-index:4;display:flex}.hit div{height:100%}
+.t{font-weight:900;letter-spacing:-.04em;line-height:.95;-webkit-text-stroke:.5cqw currentColor;paint-order:stroke fill}
+.lead{font-size:6.2cqw;font-weight:800;line-height:1.25;letter-spacing:-.01em}
+.small{font-size:4.2cqw;font-weight:600;line-height:1.5;opacity:.85}
+.big{font-size:44cqw}.mid{font-size:20cqw}
+.deco{position:absolute;pointer-events:none}
+.circle{border-radius:50%}
+.star{clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+/* entrance: stagger pop */
+.pop{opacity:0;transform:translateY(5cqw) scale(.94)}
+.on .pop{animation:pop .7s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--d,0)*.12s + .1s)}
+@keyframes pop{to{opacity:1;transform:none}}
+.on .spin{animation:spin 18s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.on .float{animation:float 4s ease-in-out infinite alternate}@keyframes float{to{transform:translateY(-3cqw) rotate(6deg)}}
+.row{display:flex;align-items:baseline;gap:4cqw;padding:2.6cqw 0}
+.row .n{font-size:11cqw;width:12cqw;line-height:1}
+.row .w{font-size:9cqw;font-weight:900;flex:1;line-height:1.1;letter-spacing:-.03em}
+.row .c{font-size:5cqw;font-weight:700;opacity:.8;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;padding:1.6cqw 3.6cqw;border-radius:99cqw;font-size:4cqw;font-weight:800;margin:0 1.4cqw 1.6cqw 0}
+.bub{position:absolute;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:900;line-height:1.1}
+.bub small{display:block;font-size:4cqw;font-weight:700;opacity:.8}
+.stack{flex:1;display:flex;flex-direction:column;border-radius:4cqw;overflow:hidden;margin-top:5cqw}
+.stack div{display:flex;align-items:center;justify-content:space-between;padding:0 5cqw;font-weight:900}
+.therm{position:relative;width:22cqw;border-radius:11cqw;background:rgba(255,255,255,.25);overflow:hidden;flex:none}
+.therm i{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:11cqw}
+.hrs{display:flex;align-items:flex-end;gap:1cqw;height:42cqw;margin-top:auto}
+.hrs div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:3cqw;font-weight:800;height:100%}
+.hrs i{width:100%;border-radius:1.2cqw 1.2cqw 0 0;transform-origin:bottom}
+.on .hrs i{animation:rise .8s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--d)*.04s + .5s)}@keyframes rise{from{transform:scaleY(0)}}
+.card{background:#fff;color:var(--ink);border-radius:4cqw;padding:6cqw;margin-top:4cqw}
+.card .k{font-size:3.4cqw;font-weight:700;opacity:.6}.card .v{font-size:7cqw;font-weight:900;letter-spacing:-.03em;line-height:1.15}
+.hint{position:absolute;z-index:3;bottom:5cqw;left:0;right:0;text-align:center;font-size:3.4cqw;font-weight:700;opacity:.6}
+.again{pointer-events:auto;z-index:6;position:relative;margin-top:auto;border:0;border-radius:99cqw;padding:3.6cqw 7cqw;font-weight:800;font-size:4.6cqw;font-family:inherit;background:var(--ink);color:#fff;cursor:pointer;align-self:flex-start}
+.again:focus-visible{outline:.8cqw solid var(--yellow);outline-offset:.8cqw}
+body.still .pop,body.still .hrs i{animation:none!important;opacity:1;transform:none}body.still .therm i{transition:none!important}
+@media(prefers-reduced-motion:reduce){.pop,.hrs i{animation:none!important;opacity:1;transform:none}.spin,.float{animation:none!important}}
+</style></head><body>
+<div class="stage" id="stage" tabindex="0" aria-label="年鉴，左右方向键切换">
+<div class="bars" id="bars"></div><div id="slides"></div>
+<div class="hit" id="hit"><div style="width:35%" data-k="prev"></div><div style="width:65%" data-k="next"></div></div>
+</div>
+<script>
+const D=__DATA__;
+const Z=D.lang==='zh';
+document.documentElement.lang=Z?'zh-CN':'en';document.title=Z?`${D.name} 的反馈年鉴`:`${D.name}'s Feedback Wrapped`;
+const fmt=n=>n.toLocaleString('en-US');
+const T=Z?{
+ hi:n=>`${n}，`,title:'你的<br>反馈<br>年鉴',titleSize:27,sub:(a,b)=>`${a} 到 ${b}<br>我把你说过的话数了一遍`,
+ told:'这段时间你对 AI 说了',msgs:'句话',shots:n=>`其中 ${fmt(n)} 句带着截图。<br>你不是在打字，是在指。`,
+ top5:'你最爱说的词',topNote:(w,c)=>`「${w}」说了 ${c} 次。<br>你是认真的。`,r610:'第 6 到 10 名',more:n=>`还有 ${n} 个词没挤进来`,
+ catchIs:'你的口头禅是',times:'次',morePhr:'更多口头禅',andThese:'还有这些',x:c=>`${c} 次`,
+ nit:'你最爱挑剔的东西',mood:'你每句话背后的情绪',q:'提问',o:'指令',n:'挑剔',p:'夸奖',ratio:r=>`每夸一次，要挑剔 <span style="color:var(--orange)">${r}</span> 次`,
+ rage:'你的怒气值',lv:['佛系','微愠','像素级锋利','随时爆炸'],f1:'挑剔',f2:'连发感叹',f3:'不可描述',f4:t=>`÷ ${t} 句 ×1000`,
+ when:'你最容易发火的时间',whenNote:'这个点最容易听到「还是不对」',you:'你是',recap:'年鉴小结',r1:'最爱说的词',r2:'怒气值',r3:'挑剔和夸奖',r4:r=>`${r} 比 1`,again:'再看一遍',sep:'、',tone:'你的情绪仪表盘',toneNote:'条的消息里都有它',pct:v=>`${v}% 的消息`,punct:'你的标点性格',punctBig:'的话不带句尾标点',burst:n=>`最长一次连发 ${n} 个`,rc:'最爱的词',rcc:'口头禅',rcn:'最爱挑剔',rcm:'发火时间',rcp:'不带标点',rct:'最高指标',rcs:'句话',rcr:'挑剔 : 夸奖',poster:n=>`${n} 的反馈年鉴`,h:h=>`${h}:00`
+}:{
+ hi:n=>`${n},`,title:'Your<br>feedback<br>wrapped',titleSize:21,sub:(a,b)=>`${a} to ${b}<br>I counted everything you said`,
+ told:'You told your AI',msgs:'messages',shots:n=>`${fmt(n)} came with a screenshot.<br>You don't type, you point.`,
+ top5:'Your favourite words',topNote:(w,c)=>`You said “${w}” ${c} times.<br>You meant every one.`,r610:'Ranks 6 to 10',more:n=>`${n} more words didn't fit`,
+ catchIs:'Your catchphrase is',times:'times',morePhr:'More catchphrases',andThese:'And these',x:c=>`${c}×`,
+ nit:'What you nitpick most',mood:'The mood behind your messages',q:'Questions',o:'Orders',n:'Nitpicks',p:'Praise',ratio:r=>`For every compliment, <span style="color:var(--orange)">${r}</span> nitpicks`,
+ rage:'Your rage meter',lv:['Zen','Mildly annoyed','Pixel-sharp','About to blow'],f1:'Nitpicks',f2:'Rapid-fire !!',f3:'Unmentionables',f4:t=>`÷ ${t} messages ×1000`,
+ when:'When you get most heated',whenNote:'Peak “still not right” o’clock',you:'You are',recap:'Recap',r1:'Favourite words',r2:'Rage meter',r3:'Nitpicks vs praise',r4:r=>`${r} to 1`,again:'Replay',sep:', ',tone:'Your mood dashboard',toneNote:'',pct:v=>`${v}% of messages`,punct:'Your punctuation personality',punctBig:'of your messages end with no punctuation',burst:n=>`Longest burst: ${n} in a row`,rc:'Favourite words',rcc:'Catchphrase',rcn:'Nitpicks most',rcm:'Peak heat',rcp:'No punctuation',rct:'Top trait',rcs:'messages',rcr:'Nitpick : praise',poster:n=>`${n}'s Feedback Wrapped`,h:h=>`${h}:00`
+};
+const raw=D.anger+2*D.multi+3*D.profanity,score=Math.min(100,Math.round(raw/D.total*1000));
+const lvl=T.lv[score<30?0:score<55?1:score<75?2:3];
+const rate=D.hour.map((v,h)=>v?D.anghour[h]/v:0),rm=Math.max(...rate),pk=rate.indexOf(rm);
+const h0=D.hour.findIndex(x=>x>0),h1=23-[...D.hour].reverse().findIndex(x=>x>0);
+const nz=D.nouns.slice(0,5),nmax=nz[0]?nz[0][1]:1;
+const ctot=D.question+D.command+D.anger+D.praise||1;
+const catchTop=D.catch[0]||['—',0];
+const bg=(c,t)=>`background:${c};color:${t}`;
+const listSlide=(title,items,start,b,t,foot)=>`<section class="slide" style="${bg(b,t)}">
+ <p class="lead pop" style="--d:0">${title}</p>
+ <div style="margin-top:6cqw">${items.map((w,i)=>`<div class="row pop" style="--d:${i+1}"><span class="n t">${start+i}</span><span class="w">${w[0]}</span><span class="c">${T.x(w[1])}</span></div>`).join('')}</div>
+ <div class="small pop" style="--d:7;margin-top:auto;padding-top:5cqw">${foot}</div></section>`;
+const chips=(arr,mode)=>arr.map((c,i)=>{const k=i%5,P=mode==='lime'?['var(--ink)','var(--pink)','var(--lime)','var(--blue)','var(--purple)']:['var(--ink)','var(--pink)','var(--orange)','var(--blue)','var(--purple)'];const bgc=mode==='mono'?'rgba(14,14,16,.13)':P[k],fg=mode==='mono'?'var(--ink)':mode==='lime'&&k===2?'var(--ink)':'#fff';return `<span class="chip" style="background:${bgc};color:${fg};font-size:3.3cqw;padding:1.1cqw 2.7cqw">${c[0]} ${c[1]}</span>`}).join('');
+const W=D.words,C=D.catch;
+const S=[];
+S.push(()=>`<section class="slide" style="${bg('var(--purple)','var(--lime)')}">
+ <div class="deco circle spin" style="width:90cqw;height:90cqw;right:-35cqw;bottom:-25cqw;background:var(--pink)"></div>
+ <div class="deco star float" style="width:34cqw;height:34cqw;right:8cqw;top:16cqw;background:var(--lime)"></div>
+ <p class="lead pop" style="--d:0;color:#fff">${T.hi(D.name)}</p>
+ <h1 class="t pop" style="--d:1;font-size:${T.titleSize}cqw;margin-top:4cqw">${T.title}</h1>
+ <p class="lead pop" style="--d:3;margin-top:auto;color:#fff">${T.sub(D.first.slice(5).replace('-','.'),D.last.slice(5).replace('-','.'))}</p></section>`);
+S.push(()=>`<section class="slide" style="${bg('var(--pink)','var(--ink)')}">
+ <div class="deco circle" style="width:70cqw;height:70cqw;left:-30cqw;bottom:10cqw;background:var(--yellow)"></div>
+ <p class="lead pop" style="--d:0">${T.told}</p>
+ <div class="t pop" style="--d:1;font-size:30cqw;margin-top:6cqw" data-count="${D.total}">0</div>
+ <p class="lead pop" style="--d:2;margin-top:2cqw">${T.msgs}</p>
+ <p class="lead pop" style="--d:3;margin-top:auto">${T.shots(D.img)}</p></section>`);
+if(W.length)S.push(()=>listSlide(T.top5,W.slice(0,5),1,'var(--lime)','var(--ink)',`<div style="margin-bottom:4cqw">${chips(W.slice(5,20),'mono')}</div>${T.topNote(W[0][0],W[0][1])}`));
+if(C.length)S.push(()=>`<section class="slide" style="${bg('var(--orange)','#fff')}">
+ <div class="deco star spin" style="width:60cqw;height:60cqw;right:-18cqw;top:30cqw;background:var(--yellow)"></div>
+ <p class="lead pop" style="--d:0">${T.catchIs}</p>
+ <h2 class="t pop" style="--d:1;font-size:${catchTop[0].length>6?14:19}cqw;margin-top:4cqw;line-height:1">${catchTop[0]}</h2>
+ <div class="t pop" style="--d:2;font-size:24cqw;margin-top:2cqw" data-count="${catchTop[1]}">0</div>
+ <p class="lead pop" style="--d:3">${T.times}</p>
+ <div class="pop" style="--d:4;margin-top:auto">${chips(C.slice(1,30),true)}</div></section>`);
+if(nz.length>=3)S.push(()=>{const pos=[[0,0],[46,5],[3,36],[45,41],[22,68]],cols=[['var(--ink)','#fff'],['var(--pink)','var(--ink)'],['var(--lime)','var(--ink)'],['#fff','var(--ink)'],['var(--orange)','#fff']];
+ return `<section class="slide" style="${bg('var(--blue)','var(--ink)')}">
+ <p class="lead pop" style="--d:0">${T.nit}</p>
+ <div style="position:relative;margin-top:7cqw;width:86cqw;height:106cqw">${nz.map((n,i)=>{const d=19+19*Math.sqrt(n[1]/nmax);return `<div class="bub pop" style="--d:${i+1};left:${pos[i][0]}cqw;top:${pos[i][1]}cqw;width:${d}cqw;height:${d}cqw;background:${cols[i][0]};color:${cols[i][1]};font-size:${d/4.6}cqw"><div>${n[0].replace('/','<br>')}<small>${T.x(n[1])}</small></div></div>`}).join('')}</div></section>`});
+S.push(()=>{const parts=[[T.q,D.question,'var(--pink)','var(--ink)'],[T.o,D.command,'var(--mint)','var(--ink)'],[T.n,D.anger,'var(--orange)','#fff'],[T.p,D.praise,'var(--yellow)','var(--ink)']].sort((a,b)=>b[1]-a[1]);
+ const hs=parts.map(p=>Math.max(p[1]/ctot,.14)),sum=hs.reduce((a,b)=>a+b,0);
+ return `<section class="slide" style="${bg('var(--ink)','#fff')}">
+ <p class="lead pop" style="--d:0">${T.mood}</p>
+ <div class="stack pop" style="--d:1">${parts.map((p,i)=>`<div style="flex:${hs[i]/sum};background:${p[2]};color:${p[3]};font-size:${i===0?12:8}cqw"><span>${p[0]}</span><span>${Math.round(p[1]/ctot*100)}%</span></div>`).join('')}</div>
+ <p class="lead pop" style="--d:3;margin-top:5cqw">${T.ratio((D.anger/Math.max(D.praise,1)).toFixed(1))}</p></section>`});
+if(D.showRage)S.push(()=>`<section class="slide" style="${bg('var(--red)','#fff')}">
+ <p class="lead pop" style="--d:0">${T.rage}</p>
+ <div style="display:flex;gap:6cqw;margin-top:6cqw;flex:1;min-height:0">
+  <div class="therm pop" style="--d:1"><i id="th" style="height:0;transition:height 1.4s cubic-bezier(.2,1,.3,1) .5s" data-h="${score}"></i></div>
+  <div style="flex:1;display:flex;flex-direction:column"><div class="t pop" style="--d:2;font-size:36cqw" data-count="${score}">0</div><p class="lead pop" style="--d:3;margin-top:3cqw">${lvl}</p>
+  <p class="small pop" style="--d:4;margin-top:auto">${T.f1} ${D.anger}<br>${T.f2} ${D.multi} ×2<br>${T.f3} ${D.profanity} ×3<br>${T.f4(fmt(D.total))}</p></div></div></section>`);
+S.push(()=>`<section class="slide" style="${bg('var(--mint)','var(--ink)')}">
+ <p class="lead pop" style="--d:0">${T.tone}</p>
+ <div style="display:flex;flex-direction:column;gap:7cqw;margin-top:8cqw">${D.tone.map((t,i)=>`<div class="pop" style="--d:${i+1}"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="t" style="font-size:9cqw;-webkit-text-stroke:.12cqw currentColor">${t.label}</span><span style="font-size:5cqw;font-weight:800">${T.pct(t.value)}</span></div><div style="height:3.4cqw;border-radius:2cqw;background:rgba(0,0,0,.15);margin:2.5cqw 0 2cqw;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,t.ratio/3*100)}%;background:var(--ink);border-radius:2cqw"></i></div><div class="small">${t.note}</div></div>`).join('')}</div></section>`);
+S.push(()=>`<section class="slide" style="${bg('var(--pink)','var(--ink)')}">
+ <div class="deco circle" style="width:60cqw;height:60cqw;right:-20cqw;bottom:-14cqw;background:var(--yellow)"></div>
+ <p class="lead pop" style="--d:0">${T.punct}</p>
+ <div class="t pop" style="--d:1;font-size:40cqw;margin-top:8cqw">${D.punct.noEnd}%</div>
+ <p class="lead pop" style="--d:2;margin-top:2cqw">${T.punctBig}</p>
+ <div class="pop" style="--d:3;margin-top:auto">${D.punct.items.map(i=>`<span class="chip" style="background:var(--ink);color:#fff;font-size:6cqw;padding:2cqw 5cqw">${i[0]} ${i[1]}</span>`).join('')}${D.punct.burst>1?`<p class="small" style="margin-top:3cqw">${T.burst(D.punct.burst)}</p>`:''}</div></section>`);
+S.push(()=>`<section class="slide" style="${bg('var(--yellow)','var(--ink)')}">
+ <p class="lead pop" style="--d:0">${T.when}</p>
+ <h2 class="t pop" style="--d:1;font-size:34cqw;margin-top:8cqw">${T.h(pk)}</h2>
+ <p class="lead pop" style="--d:2;margin-top:3cqw">${T.whenNote}</p>
+ <div class="hrs">${D.hour.map((v,h)=>h<h0||h>h1?'':`<div><i style="--d:${h-h0};height:${Math.max(rate[h]/rm*100,4)}%;background:${h===pk?'var(--red)':'var(--ink)'}"></i>${h}</div>`).join('')}</div></section>`);
+S.push(()=>`<section class="slide" style="${bg('var(--mint)','var(--ink)')}">
+ <div class="deco circle float" style="width:46cqw;height:46cqw;right:-10cqw;top:44cqw;background:var(--pink)"></div>
+ <p class="lead pop" style="--d:0">${T.you}</p>
+ <h2 class="t pop" style="--d:1;font-size:${D.persona.title.length>12?12:19}cqw;margin-top:5cqw;line-height:1.05">${D.persona.title}</h2>
+ <p class="lead pop" style="--d:2;margin-top:5cqw">${D.persona.detail}</p>
+ <div class="pop" style="--d:3;margin-top:auto">${D.persona.badges.map((b,i)=>`<span class="chip" style="background:${['var(--ink)','var(--purple)','var(--orange)','#fff'][i%4]};color:${i%4===3?'var(--ink)':'#fff'}">${b}</span>`).join('')}</div></section>`);
+S.push(()=>{const cell=(k,v,d,big)=>`<div class="card pop" style="--d:${d};margin:0;padding:3.6cqw"><div class="k" style="font-size:3cqw">${k}</div><div class="v" style="font-size:${big||5.4}cqw;overflow-wrap:break-word">${v}</div></div>`;
+ const cells=[cell(T.rc,W.slice(0,3).map(w=>w[0]).join(T.sep),1),cell(T.rcc,C[0]?`${C[0][0]} ${C[0][1]}`:'-',2),cell(T.rcn,nz[0]?nz[0][0]:'-',3),
+  D.showRage?cell(T.r2,`${score} / 100`,4):cell(T.rct,D.tone[0].label,4),cell(T.rcr,T.r4((D.anger/Math.max(D.praise,1)).toFixed(1)).replace(/^(.+?)( 比 1| to 1)$/,'$1 : 1'),5),
+  cell(T.rcm,T.h(pk),6),cell(T.rcp,`${D.punct.noEnd}%`,7),cell(T.rct,D.tone[0].label,8)];
+ return `<section class="slide" style="${bg('var(--purple)','#fff')}">
+ <p class="lead pop" style="--d:0;font-size:4.4cqw;opacity:.8">${T.poster(D.name)}</p>
+ <h2 class="t pop" style="--d:1;font-size:${D.persona.title.length>12?11:15}cqw;margin:3cqw 0 5cqw;color:var(--lime);line-height:1.05">${D.persona.title}</h2>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:2.6cqw">${cells.join('')}</div>
+ <p class="small pop" style="--d:9;margin-top:4cqw">${fmt(D.total)} ${T.rcs} · ${D.first.slice(5).replace('-','.')} – ${D.last.slice(5).replace('-','.')}</p>
+ <button class="again pop" style="--d:10;margin-top:auto" id="again">${T.again}</button></section>`});
+const stage=document.getElementById('stage'),slides=document.getElementById('slides'),bars=document.getElementById('bars');
+slides.innerHTML=S.map(f=>f()).join('');
+const els=[...slides.children];
+bars.innerHTML=S.map((_,k)=>`<button data-i="${k}" aria-label="第 ${k+1} 页"><i><b></b></i></button>`).join('');bars.addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=-2;go(+b.dataset.i)}});
+bars.style.color='inherit';
+const DUR=7500,RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let cur=-1,t0=0,held=0,heldAt=0,raf;
+const STILL=location.search.includes('still');if(STILL)document.body.classList.add('still');
+function countUp(el){if(STILL){el.textContent=fmt(+el.dataset.count);return}const n=+el.dataset.count,s=performance.now();const f=now=>{const p=Math.min(1,(now-s-300)/1100);el.textContent=fmt(Math.round(n*(p<0?0:1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function go(i){i=Math.max(0,Math.min(S.length-1,i));if(i===cur)return;
+ els.forEach((e,k)=>e.classList.toggle('on',k===i));cur=i;const e=els[i];
+ stage.style.color=getComputedStyle(e).color;
+ [...bars.children].forEach((b,k)=>{b.firstChild.style.width=k<i?'100%':'0'});
+ e.querySelectorAll('[data-count]').forEach(countUp);
+ const th=e.querySelector('#th');if(th)requestAnimationFrame(()=>th.style.height=th.dataset.h+'%');
+ t0=performance.now();held=0;location.hash=i+1}
+function tick(now){if(!RM&&!heldAt&&cur<S.length-1){const p=Math.min(1,(now-t0-held)/DUR);bars.children[cur].firstChild.style.width=p*100+'%';if(p>=1)go(cur+1)}raf=requestAnimationFrame(tick)}
+const next=()=>go(cur+1),prev=()=>go(cur-1);
+document.getElementById('hit').addEventListener('click',e=>{const k=e.target.dataset.k;if(k==='next')next();if(k==='prev')prev()});
+document.getElementById('hit').addEventListener('pointerdown',()=>{heldAt=performance.now()});
+addEventListener('pointerup',()=>{if(heldAt){held+=performance.now()-heldAt;heldAt=0}});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')next();if(e.key==='ArrowLeft')prev()});
+document.getElementById('again').addEventListener('click',e=>{e.stopPropagation();cur=-1;go(0)});
+document.getElementById('again').style.pointerEvents='auto';
+go((parseInt(location.hash.slice(1))||1)-1);stage.focus();requestAnimationFrame(tick);
+if(location.hash.includes('x'))cancelAnimationFrame(raf);
+</script></body></html>
