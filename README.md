@@ -11,7 +11,7 @@ Agent skills for design engineering work. They work on any product and read the 
 ## Install
 
 ```bash
-npx skills add <org>/design-skills --skill design-review
+npx skills add michellusun/design-skills --skill design-review
 ```
 
 Or copy `skills/design-review/` into `~/.claude/skills/` (personal) or `.claude/skills/` (one project).
