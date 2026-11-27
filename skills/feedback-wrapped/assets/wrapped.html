@@ -89,7 +89,7 @@ const listSlide=(title,items,start,b,t,foot)=>`<section class="slide" style="${b
  <p class="lead pop" style="--d:0">${title}</p>
  <div style="margin-top:6cqw">${items.map((w,i)=>`<div class="row pop" style="--d:${i+1}"><span class="n t">${start+i}</span><span class="w">${w[0]}</span><span class="c">${T.x(w[1])}</span></div>`).join('')}</div>
  <div class="small pop" style="--d:7;margin-top:auto;padding-top:5cqw">${foot}</div></section>`;
-const chips=(arr,mode)=>arr.map((c,i)=>{const k=i%5,P=mode==='lime'?['var(--ink)','var(--pink)','var(--lime)','var(--blue)','var(--purple)']:['var(--ink)','var(--pink)','var(--orange)','var(--blue)','var(--purple)'];const bgc=mode==='mono'?'rgba(14,14,16,.13)':P[k],fg=mode==='mono'?'var(--ink)':mode==='lime'&&k===2?'var(--ink)':'#fff';return `<span class="chip" style="background:${bgc};color:${fg};font-size:3.3cqw;padding:1.1cqw 2.7cqw">${c[0]} ${c[1]}</span>`}).join('');
+const chips=(arr,mode)=>arr.map((c,i)=>{const k=i%5,P=mode==='lime'?['var(--ink)','var(--pink)','#fff','var(--blue)','var(--purple)']:['var(--ink)','var(--pink)','var(--orange)','var(--blue)','var(--purple)'];const bgc=mode==='mono'?'rgba(14,14,16,.13)':P[k],fg=mode==='mono'?'var(--ink)':mode==='lime'&&k===2?'var(--ink)':'#fff';return `<span class="chip" style="background:${bgc};color:${fg};font-size:3.3cqw;padding:1.1cqw 2.7cqw">${c[0]} ${c[1]}</span>`}).join('');
 const W=D.words,C=D.catch;
 const S=[];
 S.push(()=>`<section class="slide" style="${bg('var(--purple)','var(--lime)')}">
@@ -111,7 +111,7 @@ if(C.length)S.push(()=>`<section class="slide" style="${bg('var(--orange)','#fff
  <h2 class="t pop" style="--d:1;font-size:${catchTop[0].length>6?14:19}cqw;margin-top:4cqw;line-height:1">${catchTop[0]}</h2>
  <div class="t pop" style="--d:2;font-size:24cqw;margin-top:2cqw" data-count="${catchTop[1]}">0</div>
  <p class="lead pop" style="--d:3">${T.times}</p>
- <div class="pop" style="--d:4;margin-top:auto">${chips(C.slice(1,30),true)}</div></section>`);
+ <div class="pop" style="--d:4;margin-top:auto">${chips(C.slice(1,30),'lime')}</div></section>`);
 if(nz.length>=3)S.push(()=>{const pos=[[0,0],[46,5],[3,36],[45,41],[22,68]],cols=[['var(--ink)','#fff'],['var(--pink)','var(--ink)'],['var(--lime)','var(--ink)'],['#fff','var(--ink)'],['var(--orange)','#fff']];
  return `<section class="slide" style="${bg('var(--blue)','var(--ink)')}">
  <p class="lead pop" style="--d:0">${T.nit}</p>
