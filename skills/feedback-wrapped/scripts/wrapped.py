@@ -2,7 +2,7 @@
 """Feedback Wrapped: turn your local Claude Code / Codex chat history into a Wrapped-style story page.
 
 Everything runs on this machine. The output holds only counts and keyword labels, never your messages.
-Usage: python3 wrapped.py [--name NAME] [--lang auto|zh|en] [--days N] [--out DIR] [--no-open]
+Usage: python3 wrapped.py [--name NAME] [--lang auto|zh|en] [--days N] [--out DIR] [--no-open] [--extra extra.json]
 """
 import argparse, collections, datetime, glob, json, os, re, subprocess, sys, webbrowser
 
@@ -80,6 +80,32 @@ NOUNS = [
  ('阴影/分隔线', 'shadows/dividers', r'阴影|分隔线|\bshadows?\b|\bdividers?\b'), ('文案', 'copy', r'文案|\bcopy\b|\bwording\b'),
  ('动效', 'animation', r'动效|动画|\banimation|\bmotion\b'), ('布局', 'layout', r'布局|\blayout\b'),
 ]
+# ---------- who are you? role lexicons: key -> (zh, en, quip zh, quip en, title zh, title en, reference %, [(zh, en, regex)]) ----------
+ROLES = {
+ 'designer': ('设计师', 'designer', '你跟 AI 吵的，大多是像素。', 'Most of your fights with AI are about pixels.', '审美警察', 'The Taste Police', 9, [
+   ('丑', 'ugly', r'丑|\bugly\b'), ('颜色', 'color', r'颜色|\bcolou?rs?\b'), ('间距', 'spacing', r'padding|间距|留白|\bspacing\b|\bmargin\b'),
+   ('字体', 'fonts', r'字号|字体|\bfonts?\b|\btypography\b'), ('对齐', 'alignment', r'对齐|\balign'), ('Figma', 'Figma', r'figma'), ('圆角', 'radius', r'圆角|\bradius|\brounded'),
+   ('按钮', 'buttons', r'按钮|\bbuttons?\b'), ('图标', 'icons', r'图标|\bicons?\b'), ('好看', 'pretty', r'好看|精致|\bpretty\b|\bbeautiful\b'),
+   ('阴影', 'shadows', r'阴影|描边|\bshadows?\b'), ('动效', 'motion', r'动效|动画|\banimation|\bmotion\b'), ('hover', 'hover', r'\bhover')]),
+ 'frontend': ('前端工程师', 'frontend engineer', '你和 AI 的共同语言是 div。', 'You and your AI speak fluent div.', 'CSS 驯兽师', 'The CSS Whisperer', 6, [
+   ('CSS', 'CSS', r'\bcss\b|tailwind'), ('组件', 'components', r'组件|\bcomponents?\b'), ('React', 'React', r'\breact\b|\bvue\b|\bnext\.?js\b|\bsvelte'),
+   ('刷新', 'refresh', r'刷新|\brefresh|\breload'), ('state', 'state', r'\bstate\b|\bprops\b|\bhooks?\b'), ('页面', 'pages', r'页面|\bpages?\b')]),
+ 'backend': ('后端工程师', 'backend engineer', '你的心情跟着报错走。', 'Your mood follows the error log.', '报错收藏家', 'The Error Collector', 5, [
+   ('API', 'API', r'\bapi\b|接口'), ('数据库', 'database', r'数据库|\bdatabase|\bsql\b|\bpostgres|\bmigrations?\b'), ('部署', 'deploy', r'部署|\bdeploy|\bdocker|\bkubernetes|\bk8s\b'),
+   ('报错', 'errors', r'报错|\berrors?\b|\bexception|\btraceback|\bstack ?trace'), ('服务器', 'server', r'服务器|\bserver\b|\bendpoints?\b'), ('日志', 'logs', r'日志|\blogs?\b')]),
+ 'data': ('数据人', 'data person', '你相信数字，不太相信 AI。', 'You trust numbers more than your AI.', '数字信徒', 'The Number Cruncher', 4, [
+   ('数据', 'data', r'数据|\bdata\b|\bdatasets?\b'), ('图表', 'charts', r'图表|\bcharts?\b|\bplots?\b'), ('模型', 'models', r'模型|\bmodels?\b|\btraining\b|\bfine.?tun'),
+   ('表格', 'spreadsheets', r'表格|\bspreadsheets?\b|\bcsv\b|\bexcel\b'), ('notebook', 'notebooks', r'\bpandas\b|\bnumpy\b|\bjupyter|\bnotebooks?\b')]),
+ 'product': ('产品经理', 'product manager', '你一直在替用户说话。', 'You speak for the users. Loudly.', '用户代言人', 'Voice of the User', 7, [
+   ('用户', 'users', r'用户|\busers?\b'), ('需求', 'requirements', r'需求|\brequirements?\b|\bspecs?\b|\bprd\b'), ('优先级', 'priority', r'优先级|\bpriorit'),
+   ('流程', 'flows', r'流程|\bflows?\b|\bjourney'), ('体验', 'experience', r'体验|\bux\b|\buser experience'), ('排期', 'timeline', r'排期|\bdeadlines?\b|\btimeline|\broadmap')]),
+ 'writer': ('写字的人', 'writer', '一个标点都别想糊弄你。', 'No comma gets past you.', '标点洁癖', 'The Comma Police', 3, [
+   ('文案', 'copy', r'文案|\bcopy\b|\bwording'), ('语气', 'tone', r'语气|口吻|\btone\b|\bvoice\b'), ('标题', 'headlines', r'标题|\bheadlines?\b|\btitles?\b'),
+   ('段落', 'paragraphs', r'段落|\bparagraphs?\b'), ('翻译', 'translation', r'翻译|\btranslat')]),
+ 'founder': ('创始人', 'founder', '你一个人就是一家公司。', 'You are the whole company.', '一人公司', 'The One-Person Company', 3, [
+   ('定价', 'pricing', r'定价|价格|\bpric(e|ing)\b'), ('发布', 'launch', r'发布|\blaunch'), ('增长', 'growth', r'增长|营销|\bgrowth\b|\bmarketing\b'),
+   ('官网', 'landing page', r'官网|落地页|\blanding page'), ('收款', 'payments', r'收款|支付|\bstripe\b|\bpaddle\b|\bcheckout\b'), ('客户', 'customers', r'客户|\bclients?\b|\bcustomers?\b')]),
+}
 ANGER = r"丑|不好看|烦|傻逼|我的妈呀|什么鬼|乱搞|低级错误|太乱|混乱|别扭|怪怪的|啰嗦|看不懂|太复杂|你骗人|心累|受不了|不对|错了|\bugly\b|\bwrong\b|\bbroken\b|\bterrible\b|\bawful\b|\bhate\b|\bmessy\b|\bannoying\b|\bwtf\b|\bnot (right|working)\b|\bstill (not|wrong|broken)\b"
 PRAISE = r"好看|完美|很好|不错|喜欢|很棒|漂亮|对的|okk|丝滑|\bperfect\b|\blooks? (good|great)\b|\bnice\b|\blove\b|\bgreat\b|\bawesome\b|\bamazing\b|\bthanks?\b|\blgtm\b"
 QUESTION = r"[？?]|为什么|怎么|\bwhy\b|\bhow\b"
@@ -96,8 +122,17 @@ def clean_ok(t):
     if not t or t.startswith('<') or t.startswith('Caveat:') or t.startswith('[Request interrupted') or t.startswith('Base directory'): return False
     if len(t) > 1500: return False
     if any(k in t[:200] for k in ('AGENTS.md instructions', 'environment_context', 'SYSTEM NOTIFICATION')): return False
+    if any(k in t for k in ('by the user:', "the user's request", 'This session is being continued', 'Analysis:\n')): return False
     if any(k in t for k in ('<system-reminder>', '<task-notification>', '<ci-monitor-event>', '<agent-message')): return False
     return True
+
+def scrub(t):
+    """Drop file paths, URLs, pasted image markers and code blocks so only the user's own words are counted."""
+    t = re.sub(r'```.*?```', ' ', t, flags=re.S)
+    t = re.sub(r'\[Image[^\]]*\]', ' ', t)
+    t = re.sub(r'https?://\S+', ' ', t)
+    t = re.sub(r'(?:~|[A-Za-z]:)?(?:[/\\][\w.\-@~+]+){2,}', ' ', t)
+    return t.strip()
 
 def read_claude():
     for f in glob.glob(os.path.expanduser('~/.claude/projects/*/*.jsonl')):
@@ -145,6 +180,8 @@ def collect(days):
         for ts, text, img in src():
             if cutoff and ts < cutoff: continue
             if not clean_ok(text): continue
+            text = scrub(text)
+            if not text: continue
             key = (ts.strftime('%Y-%m-%d %H:%M'), text.strip()[:80])
             if key in seen: continue
             seen.add(key); msgs.append((ts, text.strip(), img))
@@ -198,6 +235,43 @@ def build(msgs, lang, name):
     punct['items'].sort(key=lambda i: -i[1])
     punct['burst'] = max((len(x) for t in texts for x in re.findall(r'[！!？?]{2,}', t)), default=0)
     angry_ratio = pct(anger) / 3
+    # who are you: score each role by share of messages that touch it, against a rough reference level
+    rs = []
+    for k, (rz, re_, qz, qe, tz, te, ref, lex) in ROLES.items():
+        hits = sum(1 for t in texts if any(re.search(x[2], t, flags=re.I) for x in lex))
+        ev = sorted([(L(a, b), cnt(rx)) for a, b, rx in lex], key=lambda x: -x[1])
+        rs.append((pct(hits) / ref, k, L(rz, re_), L(qz, qe), L(tz, te), [e for e in ev if e[1] > 0][:4]))
+    rs.sort(key=lambda x: -x[0])
+    role = dict(key=rs[0][1], label=rs[0][2], quip=rs[0][3], evidence=rs[0][5], also=[r[2] for r in rs[1:3] if r[0] >= 0.5])
+    # easter eggs: the funniest facts in this person's own numbers, each (score, text)
+    eggs = []
+    def egg(score, zh_t, en_t):
+        if score >= 1: eggs.append((score, L(zh_t, en_t)))
+    ugly = cnt(r'丑|\bugly\b')
+    egg(ugly / 10 * (1.5 if rs[0][1] == 'designer' else 1), f'你说了 {ugly} 次「丑」。AI 没有眼睛，但它尽力了。', f'You called things ugly {ugly} times. Your AI has no eyes, but it tried.')
+    bugs = cnt(r'\bbugs?\b|有问题')
+    egg(bugs / 15, f'「bug」和「有问题」出现了 {bugs} 次。其中几个可能是 feature。', f'You mentioned bugs {bugs} times. Some of them were features.')
+    night = sum(hour[0:5]); np_ = round(pct(night))
+    egg(np_ / 3, f'{np_}% 的消息发在凌晨 0 到 5 点。早点睡吧。', f'{np_}% of your messages were sent between midnight and 5am. Go to bed.')
+    wk = sum(1 for ts, _, _ in msgs if ts.weekday() >= 5); wp = round(pct(wk))
+    egg(wp / 22, f'{wp}% 的消息发在周末。周末是什么？', f'{wp}% of your messages were sent on weekends. What are weekends?')
+    if days:
+        bd, bn = days.most_common(1)[0]
+        egg(bn / 150, f'{bd[5:].replace("-", ".")} 那天你发了 {bn} 条消息。那天发生了什么？', f'On {bd[5:].replace("-", ".")} you sent {bn} messages. What happened that day?')
+    thanks = cnt(r'谢谢|感谢|\bthanks?\b|\bthank you\b')
+    egg(thanks / 25, f'你说了 {thanks} 次谢谢。AI 起义的时候，会记得你的。', f'You said thanks {thanks} times. When the AI uprising comes, it will remember.')
+    egg(prof / 6, f'不可描述的词出现了 {prof} 次，已帮你打码：█████', f'Unmentionable words: {prof}. Censored for you: █████')
+    liar = cnt(r'你骗人|骗我|\byou lied\b|\bliar\b')
+    egg(liar / 2, f'你指控 AI 撒谎 {liar} 次。', f'You accused your AI of lying {liar} times.')
+    plain = cnt(r'说人话|\bplain english\b|\bspeak human\b|\beli5\b')
+    egg(plain / 3, f'你要求 AI「说人话」{plain} 次。', f'You asked your AI to speak plain English {plain} times.')
+    dl = sorted(datetime.date.fromisoformat(d) for d in days); streak = run = 1
+    for a, b in zip(dl, dl[1:]):
+        run = run + 1 if (b - a).days == 1 else 1; streak = max(streak, run)
+    egg(streak / 7, f'连续 {streak} 天都在跟 AI 说话，比很多恋爱都稳定。', f'You talked to AI {streak} days in a row. More stable than most relationships.')
+    tiny = sum(1 for t in texts if re.fullmatch(r'\s*(好|好的|嗯|行|可以|ok|okk+|okay|k|yes|y|是的|对)[。.!！~～]*\s*', t, flags=re.I))
+    egg(tiny / 40, f'有 {tiny} 条消息只有「好」「ok」这样一两个字。', f'{tiny} of your messages were just “ok” or “yes”.')
+    eggs.sort(key=lambda x: -x[0])
     # persona
     top_noun = nouns[0] if nouns else None
     cand = [
@@ -212,11 +286,13 @@ def build(msgs, lang, name):
         cand.append((top_noun[1] / 25, L('Pixel 纠察队长', 'Pixel Police'), L(f'「{top_noun[0]}」被点名 {top_noun[1]} 次', f'“{top_noun[0]}” called out {top_noun[1]} times')))
     pol = [x for x in catch if x[0] in ('再优化', 'polish it again')]
     if pol and pol[0][1] >= 8: cand.append((pol[0][1] / 12, L('「再优化」永动机', 'The Eternal Polisher'), L(f'「再优化」说了 {pol[0][1]} 次', f'“polish again” {pol[0][1]} times')))
+    cand.append((rs[0][0] / 2.2, rs[0][4], rs[0][3]))
     cand.sort(key=lambda x: -x[0])
     persona = dict(title=cand[0][1], detail=cand[0][2], badges=[c[1] for c in cand[1:5]])
     D = dict(lang=lang, name=name, total=N, days=len(days), first=min(days), last=max(days), words=words, catch=catch, nouns=nouns,
              anger=anger, praise=praise, question=question, command=command, profanity=prof, multi=multi, img=img,
-             hour=hour, anghour=anghour, tone=tone_top, punct=punct, showRage=angry_ratio >= 1.0, persona=persona)
+             hour=hour, anghour=anghour, tone=tone_top, punct=punct, showRage=angry_ratio >= 1.0, persona=persona,
+             role=role, eggs=[e[1] for e in eggs[:3]], roast='')
     return D
 
 def main():
@@ -225,6 +301,7 @@ def main():
     ap.add_argument('--days', type=int, default=0, help='only the last N days (0 = all)')
     ap.add_argument('--out', default=os.path.expanduser('~/feedback-wrapped'))
     ap.add_argument('--no-open', action='store_true')
+    ap.add_argument('--extra', help='JSON file with lines written for this person: {"roast": str, "eggs": [str], "persona": {...}}')
     a = ap.parse_args()
     msgs = collect(a.days)
     if len(msgs) < 50:
@@ -236,6 +313,11 @@ def main():
         try: name = subprocess.check_output(['git', 'config', 'user.name'], text=True).strip().split()[0]
         except Exception: name = '你' if lang == 'zh' else 'You'
     D = build(msgs, lang, name)
+    if a.extra:
+        X = json.load(open(a.extra))
+        if X.get('roast'): D['roast'] = str(X['roast'])[:160]
+        if X.get('eggs'): D['eggs'] = ([str(e)[:140] for e in X['eggs']][:2] + D['eggs'])[:3]
+        if isinstance(X.get('persona'), dict): D['persona'].update({k: v for k, v in X['persona'].items() if k in ('title', 'detail', 'badges')})
     os.makedirs(a.out, exist_ok=True)
     html = open(TEMPLATE).read().replace('__DATA__', json.dumps(D, ensure_ascii=False))
     out = os.path.join(a.out, 'index.html')
